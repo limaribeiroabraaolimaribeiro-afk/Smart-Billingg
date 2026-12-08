@@ -27,10 +27,21 @@
   function cardHtml(p) {
     const equivalente = moneyPerMonth(p);
     const economia = p.valorReferencia != null ? p.valorReferencia - p.valor : null;
+    // A economia e o percentual devem descrever os mesmos valores.
+    const referencia = Number(p.valorReferencia);
+    const valor = Number(p.valor);
+    const hasReference = p.valorReferencia != null && Number.isFinite(referencia) && referencia > 0 && Number.isFinite(valor) && valor >= 0;
+    const desconto = hasReference
+      ? Math.max(0, Math.round((1 - valor / referencia) * 1000) / 10)
+      : Math.max(0, Number(p.descontoPercent) || 0);
+    // Selo promocional livre não pode contradizer o percentual calculado.
+    const badge = String(p.badge || '').trim();
+    const showBadge = badge && !/\d+(?:[.,]\d+)?\s*%/.test(badge);
+    const descontoLabel = desconto.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
     const menuId = `plano-${p.id}`;
     return `
       <div class="plan-card ${p.destaque ? 'plan-card--featured' : ''} ${p.ativo ? '' : 'plan-card--inactive'}">
-        ${p.badge ? `<span class="plan-card__badge">${SB_UI.escapeHtml(p.badge)}</span>` : ''}
+        ${showBadge ? `<span class="plan-card__badge">${SB_UI.escapeHtml(badge)}</span>` : ''}
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <span class="badge ${p.ativo ? 'badge-paid' : 'badge-canceled'}">${p.ativo ? 'Ativo' : 'Inativo'}</span>
           <div class="row-actions">
@@ -46,7 +57,7 @@
           </div>
         </div>
         <div class="plan-card__name">${SB_UI.escapeHtml(p.nome)}</div>
-        ${p.descontoPercent > 0 ? `<div class="plan-card__discount">${p.descontoPercent}% OFF</div>` : ''}
+        ${desconto > 0 ? `<div class="plan-card__discount">${descontoLabel}% OFF</div>` : ''}
         ${p.valorReferencia != null ? `<div class="plan-card__reference">${SB_UI.formatCurrency(p.valorReferencia)}</div>` : ''}
         <div class="plan-card__price">${SB_UI.formatCurrency(p.valor)}${p.tipoCobranca === 'recurring_monthly' ? '<span>/mês</span>' : ''}</div>
         ${equivalente != null ? `<div class="plan-card__equivalent">equivale a ${SB_UI.formatCurrency(equivalente)}/mês</div>` : ''}
