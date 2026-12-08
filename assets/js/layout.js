@@ -183,6 +183,29 @@ const SBLayout = (() => {
 
     mountChristmasTheme(shell, opts.active);
     mountGlassTheme();
+    // Date inputs on mobile may display no text until chosen. Keep the label
+    // outside the native picker and allow clearing without changing its events.
+    shell.querySelectorAll('.toolbar input[type="date"]').forEach(input => {
+      if (!input.id || input.closest('.sb-date-filter')) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'sb-date-filter';
+      const label = document.createElement('label');
+      label.htmlFor = input.id;
+      label.textContent = input.id === 'f-due' ? 'Vencimento' : (input.title || 'Filtrar por data');
+      const clear = document.createElement('button');
+      clear.type = 'button';
+      clear.className = 'btn btn-secondary btn-sm';
+      clear.textContent = '×';
+      clear.setAttribute('aria-label', 'Limpar filtro de data');
+      clear.hidden = !input.value;
+      input.before(wrap);
+      wrap.append(label, input, clear);
+      input.addEventListener('change', () => { clear.hidden = !input.value; });
+      clear.addEventListener('click', () => {
+        input.value = '';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
     wireInteractions();
     loadUser();
     loadNotifications();
