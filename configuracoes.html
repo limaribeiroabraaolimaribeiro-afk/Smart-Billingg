@@ -13,6 +13,65 @@
 <link rel="stylesheet" href="assets/css/layout.css" />
 <link rel="stylesheet" href="assets/css/components.css" />
 <link rel="stylesheet" href="assets/css/pages.css" />
+
+<style>
+/* Configurações: ajuste local de composição; preserva a identidade e a navegação. */
+.settings-layout {
+  grid-template-columns: minmax(200px, 220px) minmax(0, 1fr);
+  gap: 20px;
+}
+#settings-content { min-width: 0; }
+#settings-menu {
+  padding: 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  gap: 4px;
+  min-width: 0;
+}
+#settings-menu .settings-menu-item {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid transparent;
+  transition: background .15s ease, border-color .15s ease;
+}
+#settings-menu .settings-menu-item svg { flex: 0 0 18px; }
+#settings-menu .settings-menu-item span { min-width: 0; overflow-wrap: anywhere; }
+#settings-menu .settings-menu-item.is-active {
+  border-color: rgba(124,58,237,.16);
+}
+#settings-menu .settings-menu-item:focus-visible {
+  outline: 2px solid var(--violet-600);
+  outline-offset: 1px;
+}
+@media (max-width: 860px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #settings-menu {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    border-radius: var(--radius-lg);
+  }
+  #settings-menu .settings-menu-item {
+    min-height: 46px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    border-radius: var(--radius-md);
+  }
+}
+@media (max-width: 600px) {
+  #settings-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #settings-menu .settings-menu-item:last-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #settings-menu .settings-menu-item { transition: none; }
+}
+</style>
 </head>
 <body>
 
