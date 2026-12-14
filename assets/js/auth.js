@@ -18,7 +18,7 @@ const SB_AUTH = (() => {
   const ERROR_MESSAGES = {
     'Invalid login credentials': 'E-mail ou senha incorretos.',
     'Email not confirmed': 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.',
-    'User already registered': 'Já existe uma conta cadastrada com este e-mail.',
+    'User already registered': 'Não foi possível concluir o cadastro. Confira seu e-mail ou recupere a senha.',
     'Password should be at least 6 characters': 'A senha deve ter pelo menos 6 caracteres.',
     'Unable to validate email address: invalid format': 'Informe um e-mail válido.',
     'For security purposes, you can only request this after some seconds.': 'Aguarde alguns segundos antes de tentar novamente.',
@@ -31,6 +31,7 @@ const SB_AUTH = (() => {
 
   async function signUp({ email, password, name, companyName, phone }) {
     if (!client()) throw new Error('Supabase não está configurado neste ambiente.');
+    if (Array.from(password).length < 15) throw new Error('Use pelo menos 15 caracteres na nova senha.');
     const { data, error } = await client().auth.signUp({
       email,
       password,
@@ -51,7 +52,8 @@ const SB_AUTH = (() => {
 
   async function signOut() {
     if (!client()) return;
-    await client().auth.signOut();
+    const { error } = await client().auth.signOut({scope:'global'});
+    if (error) throw new Error(friendlyError(error));
   }
 
   async function resetPassword(email) {
@@ -64,9 +66,17 @@ const SB_AUTH = (() => {
   async function getSession() {
     if (!client()) return null;
     const { data } = await client().auth.getSession();
-    return data?.session || null;
+    if (!data?.session) return null;
+    const verified = await client().auth.getUser();
+    if (verified.error || verified.data?.user?.id !== data.session.user.id) return null;
+    return data.session;
   }
 
+  function safeRedirect(raw) {
+    const allowed = new Set(['index.html','clientes.html','cliente-form.html','cliente-historico.html','cobrancas.html','cobranca-form.html','pagamentos.html','recibos.html','relatorios.html','configuracoes.html','contratos.html','planos.html','plano-form.html','seguranca.html']);
+    if (typeof raw !== 'string' || !allowed.has(raw)) return 'index.html';
+    return raw;
+  }
   function currentPageFile() {
     return window.location.pathname.split('/').pop() || 'index.html';
   }
@@ -91,9 +101,9 @@ const SB_AUTH = (() => {
   async function redirectIfAuthenticated() {
     if (cfg.useDemoMode) return false;
     const session = await getSession();
-    if (session) {
+    if (session && !SB_SUPABASE.isRecovering()) {
       const params = new URLSearchParams(window.location.search);
-      window.location.replace(params.get('redirect') || 'index.html');
+      window.location.replace(safeRedirect(params.get('redirect')));
       return true;
     }
     return false;
@@ -101,6 +111,6 @@ const SB_AUTH = (() => {
 
   return {
     signUp, signIn, signOut, resetPassword, getSession,
-    requireSession, redirectIfAuthenticated, friendlyError,
+    requireSession, redirectIfAuthenticated, friendlyError, safeRedirect,
   };
 })();

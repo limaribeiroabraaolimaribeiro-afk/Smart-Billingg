@@ -207,10 +207,12 @@
 
   function sectionSeguranca() {
     return `
+      <div class="card" style="padding:18px;margin-bottom:16px"><h3>Chaves de acesso (Passkeys)</h3><p class="field-hint">Cadastre ou remova a biometria do seu dispositivo.</p><a class="btn btn-primary" href="seguranca.html">Gerenciar segurança da conta</a></div>
+
       <div style="display:flex;flex-direction:column;gap:20px;">
         <div class="card card-pad">
           <div class="card-header__title" style="margin-bottom:4px;">Senha de acesso</div>
-          <div class="card-header__subtitle" style="margin-bottom:20px;">Recomendamos alterar sua senha periodicamente</div>
+          <div class="card-header__subtitle" style="margin-bottom:20px;">Use uma senha exclusiva de pelo menos 15 caracteres</div>
           <button class="btn btn-secondary" id="btn-change-pass">${SB_ICON.key}<span>Alterar senha</span></button>
         </div>
         <div class="card card-pad">
@@ -635,8 +637,10 @@
           return;
         }
         try {
-          await SB_AUTH.resetPassword(empresa.admin.email);
-          SB_UI.toast({ type: 'success', title: 'E-mail enviado', desc: `Link para redefinir a senha enviado para ${empresa.admin.email}.` });
+          const {data,error}=await SB_SUPABASE.client.auth.getUser();
+          if(error||!data?.user?.email)throw new Error('Não foi possível verificar sua conta.');
+          await SB_AUTH.resetPassword(data.user.email);
+          SB_UI.toast({ type: 'success', title: 'E-mail enviado', desc: 'Confira o e-mail da sua própria conta.' });
         } catch (err) {
           SB_UI.toast({ type: 'error', title: 'Não foi possível enviar o e-mail', desc: err.message });
         }
@@ -649,7 +653,7 @@
           tone: 'danger',
         });
         if (ok) {
-          await SB_AUTH?.signOut();
+          try { await SB_AUTH?.signOut(); } catch (err) { SB_UI.toast({ type: 'error', title: 'Não foi possível encerrar as sessões', desc: err.message }); return; }
           SB_UI.toast({ type: 'info', title: 'Sessões encerradas' });
           const dest = window.SMART_BILLING_CONFIG?.useDemoMode ? 'index.html' : 'login.html';
           setTimeout(() => { window.location.href = dest; }, 600);
