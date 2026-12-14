@@ -42,12 +42,13 @@
     <div id="feedback" class="crm-message" hidden role="status"></div>
     <form id="crm-login-form" class="crm-panel">
       <div class="field"><label for="email">E-mail de acesso</label><input class="input" id="email" type="email" autocomplete="email" required placeholder="seuemail@dominio.com"></div>
-      <div class="field"><label for="password">Senha</label><input class="input" id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="Sua senha"></div>
+      <div class="field"><label for="password">Senha</label><input class="input" id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></div>
       <button type="submit" class="btn btn-primary btn-block" id="submit">Entrar na gestão</button>
+      <button type="button" class="btn btn-block" id="crm-passkey" hidden style="border:1px solid var(--border-subtle)">Entrar com digital, rosto ou PIN</button>
     </form>
     <form class="crm-panel" id="crm-recovery-form" hidden>
-      <div class="field"><label for="new-password">Nova senha</label><input class="input" id="new-password" type="password" autocomplete="new-password" minlength="8" required></div>
-      <div class="field"><label for="repeat-password">Confirme a nova senha</label><input class="input" id="repeat-password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="new-password">Nova senha</label><input class="input" id="new-password" type="password" autocomplete="new-password" minlength="15" required></div>
+      <div class="field"><label for="repeat-password">Confirme a nova senha</label><input class="input" id="repeat-password" type="password" autocomplete="new-password" minlength="15" required></div>
       <button type="submit" class="btn btn-primary btn-block" id="recovery-save">Atualizar senha</button>
     </form>
     <div class="crm-footer">
@@ -60,8 +61,9 @@
   </div>
 </main>
 <script src="../assets/js/config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script src="../assets/js/supabase-client.js"></script>
+<script src="../assets/js/security.js"></script>
 <script>
 (function(){
   'use strict';
@@ -106,10 +108,20 @@
     document.getElementById('forgot').hidden=next!=='login';
     document.getElementById('first-access-hint').hidden=next==='login';
     document.getElementById('password').autocomplete=next==='login'?'current-password':'new-password';
+    document.getElementById('password').minLength=next==='signup'?15:0;
+    document.getElementById('crm-passkey').hidden=next!=='login'||!SB_SECURITY.available();
     message.hidden=true;
   }
   document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){setTab(b.dataset.tab);});});
   if(!sb){feedback('Não foi possível carregar a autenticação. Atualize a página.',true);btn.disabled=true;return;}
+  var biometric=document.getElementById('crm-passkey');
+  biometric.hidden=!SB_SECURITY.available();
+  biometric.addEventListener('click',async function(){
+    biometric.disabled=true;btn.disabled=true;
+    try{await SB_SECURITY.signIn();await claimInvite();window.location.replace(redirect);}
+    catch(err){feedback(SB_SECURITY.message(err),true);}
+    finally{biometric.disabled=false;btn.disabled=false;}
+  });
   var recovery=document.getElementById('crm-recovery-form');
   function startRecovery(){
     document.querySelector('.crm-tabs').hidden=true;
@@ -123,8 +135,8 @@
   recovery.addEventListener('submit',async function(e){
     e.preventDefault();
     var password=document.getElementById('new-password').value;
-    if(password!==document.getElementById('repeat-password').value){
-      feedback('As senhas informadas não coincidem.',true);return;
+    if(!SB_SECURITY.validPassword(password)||password!==document.getElementById('repeat-password').value){
+      feedback('Use pelo menos 15 caracteres e confirme a mesma senha.',true);return;
     }
     var button=document.getElementById('recovery-save');button.disabled=true;
     try{
@@ -139,6 +151,7 @@
     e.preventDefault();btn.disabled=true;var email=document.getElementById('email').value.trim().toLowerCase(),password=document.getElementById('password').value;
     try{
       if(tab==='signup'){
+        if(!SB_SECURITY.validPassword(password))throw new Error('Use pelo menos 15 caracteres.');
         var r=await sb.auth.signUp({email:email,password:password,options:{emailRedirectTo:withInvite.href}});
         if(r.error)throw r.error;
         if(!r.data.session){feedback('Cadastro solicitado. Confirme seu e-mail e faça login. O acesso à gestão só será liberado quando a administração cadastrar seu e-mail como consultor.',false);return;}
@@ -154,7 +167,7 @@
   // After e-mail confirmation Supabase may return directly with an active session.
   // Claim the one-time invitation before opening the management dashboard.
   if(invitation){
-    sb.auth.getUser().then(async function(res){
+    sb.auth.getSession().then(function(){if(SB_SUPABASE.isRecovering()){startRecovery();return {data:{user:null}};}return sb.auth.getUser();}).then(async function(res){
       if(res.data?.user){
         try{await claimInvite();window.location.replace(redirect);}
         catch(err){feedback(err.message||'Não foi possível ativar o convite. Verifique seu e-mail.',true);}
