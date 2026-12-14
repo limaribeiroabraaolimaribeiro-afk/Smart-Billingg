@@ -39,7 +39,7 @@
   let recoveryMode = false;
   function showRecovery() {
     recoveryMode = true;
-    document.getElementById('auth-tabs').hidden = true;
+    document.getElementById('login-title').textContent = 'Redefina sua senha';
     document.querySelectorAll('.auth-panel').forEach(p => { p.style.display = 'none'; });
     recovery.hidden = false; recovery.style.display = 'grid'; recovery.style.gap = '12px';
   }
@@ -74,20 +74,20 @@
     finally { biometric.disabled = false; passwordButton.disabled = false; }
   });
 
-  // ---------------- Tabs ----------------
-  const tabs = document.getElementById('auth-tabs');
+  // ---------------- Links de acesso e cadastro ----------------
   function activateTab(name) {
+    if (recoveryMode || !['login', 'signup', 'forgot'].includes(name)) return;
     clearAlert();
-    tabs.querySelectorAll('.auth-tab').forEach((t) => { const active = t.dataset.tab === name; t.classList.toggle('is-active', active); t.setAttribute('aria-pressed', String(active)); });
-    tabs.hidden = name === 'forgot';
-    if (name === 'forgot') { const email = document.getElementById('login-email').value; const target = document.getElementById('forgot-email'); if (email && !target.value) target.value = email; }
-    document.querySelectorAll('.auth-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.panel === name));
+    const title = document.getElementById('login-title');
+    title.textContent = {login:'Acesse sua conta',signup:'Crie sua conta',forgot:'Recupere sua senha'}[name];
+    if (name === 'forgot' || name === 'signup') {
+      const email = document.getElementById('login-email').value;
+      const target = document.getElementById(name === 'forgot' ? 'forgot-email' : 'signup-email');
+      if (email && !target.value) target.value = email;
+    }
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === name));
   }
-  tabs.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-tab]');
-    if (btn) activateTab(btn.dataset.tab);
-  });
-  document.querySelectorAll('[data-goto]').forEach((btn) => {
+  document.querySelectorAll('[data-goto]').forEach(btn => {
     btn.addEventListener('click', () => activateTab(btn.dataset.goto));
   });
 
