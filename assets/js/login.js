@@ -156,7 +156,7 @@
     setLoading(btn, true, 'Enviar link de redefinição');
     try {
       await SB_AUTH.resetPassword(document.getElementById('forgot-email').value.trim());
-      SB_UI.toast({ type: 'success', title: 'E-mail enviado', desc: 'Confira sua caixa de entrada para redefinir a senha.' });
+      SB_UI.toast({ type: 'success', title: 'Solicitação recebida', desc: 'Se o e-mail estiver cadastrado, você receberá instruções.' });
       setLoading(btn, false, 'Enviar link de redefinição');
     } catch (err) {
       showAlert(err.message);
