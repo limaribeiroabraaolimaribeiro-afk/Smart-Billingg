@@ -10,6 +10,7 @@
 const SB_SUPABASE = (() => {
   const cfg = window.SMART_BILLING_CONFIG || {};
   let client = null;
+  let recovering = false;
 
   const canInit = !cfg.useDemoMode
     && cfg.supabaseUrl
@@ -20,12 +21,14 @@ const SB_SUPABASE = (() => {
     try {
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
         auth: {
+          experimental: { passkey: true },
           persistSession: true,
           autoRefreshToken: true,
           detectSessionInUrl: true,
           storageKey: 'smart-billing-auth',
         },
       });
+      client.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') recovering = true; if (event === 'SIGNED_OUT') recovering = false; });
     } catch (err) {
       console.error('Falha ao inicializar o cliente Supabase:', err);
       client = null;
@@ -35,5 +38,6 @@ const SB_SUPABASE = (() => {
   return {
     client,
     isConfigured: Boolean(client),
+    isRecovering: () => recovering,
   };
 })();
