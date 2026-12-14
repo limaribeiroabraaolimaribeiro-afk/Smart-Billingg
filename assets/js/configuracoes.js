@@ -207,6 +207,8 @@
 
   function sectionSeguranca() {
     return `
+      <div class="card" style="padding:18px;margin-bottom:16px"><h3>Chaves de acesso (Passkeys)</h3><p class="field-hint">Cadastre ou remova a biometria do seu dispositivo.</p><a class="btn btn-primary" href="seguranca.html">Gerenciar segurança da conta</a></div>
+
       <div style="display:flex;flex-direction:column;gap:20px;">
         <div class="card card-pad">
           <div class="card-header__title" style="margin-bottom:4px;">Senha de acesso</div>
