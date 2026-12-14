@@ -18,7 +18,7 @@ const SB_AUTH = (() => {
   const ERROR_MESSAGES = {
     'Invalid login credentials': 'E-mail ou senha incorretos.',
     'Email not confirmed': 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.',
-    'User already registered': 'Já existe uma conta cadastrada com este e-mail.',
+    'User already registered': 'Não foi possível concluir o cadastro. Confira seu e-mail ou recupere a senha.',
     'Password should be at least 6 characters': 'A senha deve ter pelo menos 6 caracteres.',
     'Unable to validate email address: invalid format': 'Informe um e-mail válido.',
     'For security purposes, you can only request this after some seconds.': 'Aguarde alguns segundos antes de tentar novamente.',
@@ -52,7 +52,8 @@ const SB_AUTH = (() => {
 
   async function signOut() {
     if (!client()) return;
-    await client().auth.signOut();
+    const { error } = await client().auth.signOut({scope:'global'});
+    if (error) throw new Error(friendlyError(error));
   }
 
   async function resetPassword(email) {
@@ -100,7 +101,7 @@ const SB_AUTH = (() => {
   async function redirectIfAuthenticated() {
     if (cfg.useDemoMode) return false;
     const session = await getSession();
-    if (session) {
+    if (session && !SB_SUPABASE.isRecovering()) {
       const params = new URLSearchParams(window.location.search);
       window.location.replace(safeRedirect(params.get('redirect')));
       return true;
