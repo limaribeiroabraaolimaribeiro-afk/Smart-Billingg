@@ -65,6 +65,7 @@
   if (alreadyIn || recoveryMode) return;
   const biometric = document.getElementById('passkey-login');
   biometric.hidden = !SB_SECURITY.available();
+  document.getElementById('passkey-divider').hidden = biometric.hidden;
   biometric.addEventListener('click', async () => {
     biometric.disabled = true;
     const passwordButton = document.getElementById('login-submit'); passwordButton.disabled = true;
@@ -77,7 +78,9 @@
   const tabs = document.getElementById('auth-tabs');
   function activateTab(name) {
     clearAlert();
-    tabs.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('is-active', t.dataset.tab === name));
+    tabs.querySelectorAll('.auth-tab').forEach((t) => { const active = t.dataset.tab === name; t.classList.toggle('is-active', active); t.setAttribute('aria-pressed', String(active)); });
+    tabs.hidden = name === 'forgot';
+    if (name === 'forgot') { const email = document.getElementById('login-email').value; const target = document.getElementById('forgot-email'); if (email && !target.value) target.value = email; }
     document.querySelectorAll('.auth-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.panel === name));
   }
   tabs.addEventListener('click', (e) => {
